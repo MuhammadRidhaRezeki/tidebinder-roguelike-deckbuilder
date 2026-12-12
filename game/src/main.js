@@ -5,7 +5,7 @@
 import { cardDef, rewardPool, RELICS, FLASKS, CARD_PRICE } from './cards.js';
 import { encounterFor, ACTS } from './enemies.js';
 import { generateMap, availableNodes, hashSeed, makeRng, shuffle } from './mapgen.js';
-import { createCombat, startPlayerTurn, playCard, useFlask, enemyPhase, nextUid } from './combat.js';
+import { createCombat, startPlayerTurn, endPlayerTurn, playCard, useFlask, enemyPhase, nextUid } from './combat.js';
 import { EVENTS } from './events.js';
 import { renderApp, esc } from './render.js';
 import { sfx, startAmbience, setMuted, isMuted } from './audio.js';
@@ -18,15 +18,48 @@ const fxCanvas = document.getElementById('fx');
 const fxCtx = fxCanvas.getContext('2d');
 
 const urlSeed = new URLSearchParams(location.search).get('seed');
+
+/* ------- meta progression + save/resume (localStorage, best-effort) ------- */
+const store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem('tidebinder-' + key); return v ? JSON.parse(v) : fallback; }
+    catch { return fallback; }
+  },
+  set(key, value) { try { localStorage.setItem('tidebinder-' + key, JSON.stringify(value)); } catch { /* private mode */ } },
+  del(key) { try { localStorage.removeItem('tidebinder-' + key); } catch { /* ignore */ } },
+};
+const meta = store.get('meta', { runs: 0, wins: 0, bestFloor: 0, bestAsc: 0, unlockedAsc: 0, seenTutorial: false });
+
 const state = {
   screen: 'title', run: null, combat: null, selected: null, busy: false,
   overlay: null, banner: null, anim: null, playingIndex: null, justDealt: false,
   reward: null, shop: null, event: null, available: [], victory: false,
   seedText: (urlSeed || 'LANTERN').toUpperCase().slice(0, 12), muted: false,
   afterReward: 'map', overlayReturn: null,
+  meta, ascension: 0, hasSave: !!store.get('save', null), tutorial: false,
 };
 let rng = makeRng(hashSeed(state.seedText));
 const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function saveRun() {
+  if (!state.run || state.screen === 'end') return;
+  store.set('save', { run: state.run, screen: state.screen === 'combat' ? 'map' : state.screen,
+    reward: state.reward, shop: state.shop, event: state.event, afterReward: state.afterReward });
+  state.hasSave = true;
+}
+function clearSave() { store.del('save'); state.hasSave = false; }
+function recordRunEnd(victory) {
+  const run = state.run;
+  meta.runs += 1;
+  meta.bestFloor = Math.max(meta.bestFloor, run.floor + 1);
+  if (victory) {
+    meta.wins += 1;
+    meta.bestAsc = Math.max(meta.bestAsc, run.ascension || 0);
+    meta.unlockedAsc = Math.min(5, Math.max(meta.unlockedAsc, (run.ascension || 0) + 1));
+  }
+  store.set('meta', meta);
+  clearSave();
+}
 
 function fitStage() {
   const scale = Math.min(innerWidth / 1280, innerHeight / 800);
@@ -136,6 +169,20 @@ function presentEvents(events) {
       toast(ev.note); combat?.log.push(`🔔 ${esc(ev.note)}`); sfx.bell();
     } else if (ev.type === 'reshuffle') {
       combat?.log.push('♻️ Discard shuffled into the draw pile.');
+    } else if (ev.type === 'summon') {
+      combat?.log.push(`👥 <b>${esc(ev.by)}</b> calls <b>${esc(ev.name)}</b> to its side!`);
+      toast(`👥 ${ev.name} joins the fight!`); sfx.bell();
+    } else if (ev.type === 'curse') {
+      combat?.log.push(`🌑 <b>${esc(ev.name)}</b> curses your deck!`);
+      floater('hero', '🌑 Cursed!', 'brine'); sfx.debuff();
+    } else if (ev.type === 'copy') {
+      combat?.log.push(`🐚 Echo Chamber copies <b>${esc(ev.name)}</b>.`); sfx.buff();
+    } else if (ev.type === 'upgradeHand') {
+      combat?.log.push('🌕 Perfect Tide — your whole hand gleams upgraded!'); sfx.buff();
+    } else if (ev.type === 'strip') {
+      floater(ev.target, `🛡️ −${ev.amount} Block`, 'block');
+    } else if (ev.type === 'dice') {
+      combat?.log.push('🎲 Whalebone Dice roll — draw 1.'); sfx.click();
     } else if (ev.type === 'banner') {
       banner(ev.text);
     }
@@ -150,14 +197,16 @@ function newRun(seedText) {
     'lantern-ward','lantern-ward','lantern-ward','lantern-ward','kindle','surge'];
   state.run = {
     seedText: state.seedText, act: 0, floor: 0, hp: 80, maxHp: 80, gold: 80,
+    ascension: state.ascension || 0,
     deck: deckIds.map(id => ({ uid: nextUid(), id, up: false })),
     relics: ['ember-wick'], flasks: ['heal', null],
     map: generateMap(rng, 0), currentNode: null,
     stats: { foesSlain: 0, cardsPlayed: 0 },
   };
   state.combat = null; state.selected = null; state.overlay = null; state.victory = false;
+  state.tutorial = !meta.seenTutorial;
   goMap();
-  toast(`🏮 Seed ${state.seedText} — ${ACTS[0].name}. Choose your first room.`);
+  toast(`🏮 Seed ${state.seedText}${state.run.ascension ? ` · Ascension ${state.run.ascension}` : ''} — ${ACTS[0].name}. Choose your first room.`);
 }
 
 function goMap() {
@@ -165,6 +214,7 @@ function goMap() {
   state.available = availableNodes(state.run.map, state.run.currentNode);
   state.selected = null;
   render();
+  saveRun();
 }
 
 function unownedRelics() {
@@ -174,6 +224,7 @@ function grantRelic(id) {
   const run = state.run;
   run.relics.push(id);
   if (id === 'oilskin-coat') { run.maxHp += 10; run.hp = Math.min(run.maxHp, run.hp + 10); }
+  if (id === 'mother-pearl') { run.maxHp += 14; run.hp = Math.min(run.maxHp, run.hp + 14); }
   if (id === 'moon-chart') { run.maxHp += 6; run.hp = Math.min(run.maxHp, run.hp + 6); }
   if (id === 'lucky-doubloon') run.gold += 90;
   sfx.gold();
@@ -245,7 +296,7 @@ function combatRewards() {
   }
   state.reward = {
     gold, healed, flask,
-    cards: rewardPool(rng, run.act, 3, combat.kind !== 'fight'),
+    cards: rewardPool(rng, run.act, run.relics.includes('gilded-net') ? 4 : 3, combat.kind !== 'fight'),
     relicChoices: combat.kind === 'elite' ? shuffle(rng, unownedRelics()).slice(0, 3) : null,
     fromTreasure: false,
   };
@@ -259,7 +310,7 @@ async function finishReward() {
   const run = state.run;
   if (state.afterReward === 'next-act') {
     if (run.act >= 2) {
-      state.victory = true; state.screen = 'end'; render(); sfx.victory();
+      state.victory = true; state.screen = 'end'; recordRunEnd(true); render(); sfx.victory();
       return;
     }
     run.act += 1;
@@ -276,7 +327,8 @@ async function finishReward() {
 
 /* ---------------- combat actions ---------------- */
 function cardNeedsTarget(def) {
-  return !def.aoe && !!(def.dmg || def.dmgFromBlock || def.brine || def.exposed || def.frayed);
+  return !def.aoe && !!(def.dmg || def.dmgFromBlock || def.detonate || def.xcost ||
+    def.brine || def.exposed || def.frayed);
 }
 
 async function resolveCard(index, targetUid) {
@@ -304,10 +356,12 @@ async function endTurn() {
   const { run, combat } = state;
   if (state.busy || !combat || combat.over) return;
   state.busy = true; state.selected = null;
-  combat.discard.push(...combat.hand);
-  combat.hand = [];
+  if (state.tutorial) { state.tutorial = false; meta.seenTutorial = true; store.set('meta', meta); }
+  const curseEvents = endPlayerTurn(run, combat);
   combat.log.push('🌊 You lower the lantern. The deep answers…');
   render();
+  presentEvents(curseEvents);
+  if (checkDeath()) return;
   await wait(380);
   for (const step of enemyPhase(rng, run, combat)) {
     if (run.hp <= 0) break;
@@ -354,6 +408,7 @@ function checkDeath() {
   state.busy = false;
   state.victory = false;
   state.screen = 'end';
+  recordRunEnd(false);
   render();
   sfx.defeat();
   return true;
@@ -408,7 +463,16 @@ function openDeckPick(title, sub, pickAction, filterFn = () => true) {
 
 function applyEventFx(fx) {
   const run = state.run;
-  if (fx.gold) { run.gold += fx.gold; toast(`🪙 +${fx.gold} gold.`); sfx.gold(); }
+  if (fx.gold) {
+    run.gold = Math.max(0, run.gold + fx.gold);
+    toast(fx.gold > 0 ? `🪙 +${fx.gold} gold.` : `🪙 ${fx.gold} gold.`);
+    sfx.gold();
+  }
+  if (fx.curse) {
+    run.deck.push({ uid: nextUid(), id: fx.curse, up: false });
+    toast('🌑 A curse settles into your deck.');
+    sfx.debuff();
+  }
   if (fx.hp) { run.hp += fx.hp; toast(`💔 ${fx.hp} HP.`); }
   if (fx.heal) { run.hp = Math.min(run.maxHp, run.hp + fx.heal); toast(`💚 Healed ${fx.heal} HP.`); sfx.heal(); }
   if (fx.maxHp) { run.maxHp += fx.maxHp; run.hp += fx.maxHp; toast(`❤️ +${fx.maxHp} Max HP.`); }
@@ -436,8 +500,10 @@ function applyEventFx(fx) {
     }
   }
   if (fx.upgradeRandom) {
-    const candidates = run.deck.filter(c => !c.up);
-    if (candidates.length) {
+    const times = typeof fx.upgradeRandom === 'number' ? fx.upgradeRandom : 1;
+    for (let i = 0; i < times; i++) {
+      const candidates = run.deck.filter(c => !c.up && cardDef(c).rarity !== 'curse');
+      if (!candidates.length) break;
       const pick = candidates[Math.floor(rng() * candidates.length)];
       pick.up = true;
       toast(`🔨 ${cardDef(pick).name} upgraded!`);
@@ -461,7 +527,36 @@ const actions = {
     state.seedText = words[Math.floor(Math.random() * words.length)] + Math.floor(Math.random() * 90 + 10);
     render();
   },
-  'title': () => { state.screen = 'title'; state.run = null; render(); },
+  'title': () => { state.screen = 'title'; state.run = null; state.hasSave = !!store.get('save', null); render(); },
+  'continue': () => {
+    const save = store.get('save', null);
+    if (!save || !save.run) { toast('No saved climb found.'); return; }
+    state.run = save.run;
+    state.seedText = save.run.seedText;
+    rng = makeRng(hashSeed(state.seedText + '-resume-' + save.run.floor));
+    state.reward = save.reward; state.shop = save.shop; state.event = save.event;
+    state.afterReward = save.afterReward || 'map';
+    state.screen = save.screen || 'map';
+    state.available = availableNodes(state.run.map, state.run.currentNode);
+    state.combat = null; state.selected = null; state.overlay = null;
+    startAmbience(); sfx.click(); render();
+    toast(`▶ Resumed seed ${state.seedText} on floor ${state.run.floor + 1}.`);
+  },
+  'daily': () => {
+    const d = new Date();
+    state.seedText = `DAILY-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`.slice(0, 12);
+    startAmbience(); sfx.click();
+    newRun(state.seedText);
+    toast(`📅 Daily seed ${state.seedText} — same tower for every keeper today.`);
+  },
+  'codex': () => { state.overlay = { kind: 'codex', tab: 'cards' }; render(); sfx.click(); },
+  'codex-tab': arg => { state.overlay = { kind: 'codex', tab: arg }; render(); sfx.click(); },
+  'asc-up': () => {
+    if (state.ascension < Math.min(5, meta.unlockedAsc)) state.ascension += 1;
+    else toast('🔒 Win a run to unlock the next ascension.');
+    sfx.click(); render();
+  },
+  'asc-down': () => { state.ascension = Math.max(0, state.ascension - 1); sfx.click(); render(); },
   'help': () => { state.overlay = { kind: 'help' }; render(); sfx.click(); },
   'close-overlay': () => { state.overlay = null; render(); },
   'mute': () => { state.muted = !state.muted; setMuted(state.muted); render(); },
@@ -494,6 +589,7 @@ const actions = {
     const inst = combat.hand[index];
     if (!inst) return;
     const def = cardDef(inst);
+    if (def.unplayable) { toast('🌑 That curse cannot be played — remove it from your deck.'); return; }
     if (def.cost > combat.energy) { toast('⚡ Not enough Energy for that card.'); return; }
     startAmbience();
     const living = combat.foes.filter(f => !f.dead);
@@ -565,6 +661,7 @@ const actions = {
     state.run.hp = Math.min(state.run.maxHp, state.run.hp + 5);
     toast('🏋️ +5 Max HP. The rope feels lighter.'); sfx.buff(); goMap();
   },
+  'rest-remove': () => openDeckPick('🗺️ Chart a Leaner Deck', 'Choose a card to remove forever.', 'pick-remove'),
   'event-choice': arg => {
     const choice = state.event.choices[Number(arg)];
     if (choice) applyEventFx(choice.fx);

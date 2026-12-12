@@ -27,6 +27,16 @@ export const ENEMIES = {
     moves:[ {kind:'debuff', brine:3, label:'Brine', w:2}, {kind:'attack', dmg:11, w:3}, {kind:'buff', might:2, label:'Might', w:1} ] },
   'wreck-golem': { name:'Wreck Golem', title:'A ship that refused to sink', hp:[52,62], art:'golem', hue:95,
     moves:[ {kind:'attack', dmg:13, w:3}, {kind:'defend', block:16, w:2}, {kind:'attack', dmg:7, hits:2, w:2} ] },
+  'rust-shark': { name:'Rust Shark', title:'It circles the stairwell', hp:[30,38], art:'shark', hue:8,
+    moves:[ {kind:'attack', dmg:11, w:3}, {kind:'attack', dmg:6, hits:2, w:2}, {kind:'buff', might:1, label:'Might', w:1} ] },
+  'drowned-scribe': { name:'Drowned Scribe', title:'Still finishing the log', hp:[28,36], art:'scribe', hue:230,
+    moves:[ {kind:'curse', curse:'curse-sodden', label:'Sodden', w:2}, {kind:'attack', dmg:8, w:3}, {kind:'debuff', frayed:1, label:'Frayed', w:1} ] },
+  'powder-keg': { name:'Powder Keg', title:'Do not shake', hp:[20,26], art:'keg', hue:32,
+    moves:[ {kind:'charge', label:'Fizzing…', w:3}, {kind:'attack', dmg:9, w:2} ] },
+  'abyssal-angler': { name:'Abyssal Angler', title:'Follow the light, it says', hp:[40,50], art:'angler', hue:255,
+    moves:[ {kind:'drain', dmg:10, label:'Drain', w:3}, {kind:'debuff', exposed:2, label:'Exposed', w:2}, {kind:'attack', dmg:13, w:2} ] },
+  'tide-witch': { name:'Tide Witch', title:'She bargains in breath', hp:[36,44], art:'witch', hue:165,
+    moves:[ {kind:'curse', curse:'curse-doubt', label:'Doubt', w:2}, {kind:'attack', dmg:7, brine:3, w:3}, {kind:'buff', might:2, label:'Might', w:1} ] },
 };
 
 export const ELITES = {
@@ -39,6 +49,12 @@ export const ELITES = {
   'glass-leviathan': { name:'Glass Leviathan', title:'Elite — a window into the deep', hp:[92,104], art:'leviathan', hue:195, elite:true,
     moves:[ {kind:'charge', label:'Charging…', w:2}, {kind:'attack', dmg:22, w:2},
             {kind:'attack', dmg:9, hits:2, w:2}, {kind:'defend', block:18, w:1} ] },
+  'harbormaster': { name:'The Harbormaster', title:'Elite — no ship leaves unpaid', hp:[86,96], art:'harbormaster', hue:210, elite:true,
+    moves:[ {kind:'summon', summon:'gull-revenant', label:'Calls gulls', w:2},
+            {kind:'attack', dmg:13, steal:15, w:3}, {kind:'defend', block:15, w:2} ] },
+  'siren-queen': { name:'The Siren Queen', title:'Elite — her song is a riptide', hp:[80,90], art:'siren', hue:320, elite:true,
+    moves:[ {kind:'curse', curse:'curse-regret', label:'Regret', w:2},
+            {kind:'drain', dmg:12, label:'Drain', w:3}, {kind:'attack', dmg:8, hits:2, w:2} ] },
 };
 
 export const BOSSES = [
@@ -48,22 +64,25 @@ export const BOSSES = [
     enrage:{ at:0.5, might:3, note:'The Ninth Bell tolls — the Warden gains 3 Might!' } },
   { id:'cartographer', name:'The Drowned Cartographer', title:'Boss of the Flooded Archive', hp:152, art:'cartographer', hue:215, boss:true,
     moves:[ {kind:'debuff', frayed:2, brine:2, label:'Frayed', w:2}, {kind:'attack', dmg:16, w:3},
-            {kind:'attack', dmg:9, hits:2, w:2}, {kind:'defend', block:20, w:1} ],
+            {kind:'attack', dmg:9, hits:2, w:2}, {kind:'defend', block:20, w:1},
+            {kind:'summon', summon:'drowned-scribe', label:'Summons a scribe', w:1} ],
     enrage:{ at:0.5, might:3, note:'The Cartographer redraws the coast — 3 Might!' } },
   { id:'mother-below', name:'THE MOTHER BELOW', title:'The tide itself, wearing a crown', hp:196, art:'mother', hue:275, boss:true,
     moves:[ {kind:'attack', dmg:18, w:3}, {kind:'attack', dmg:10, hits:3, w:2},
             {kind:'debuff', exposed:2, brine:3, label:'Exposed', w:2}, {kind:'buff', might:3, label:'Might', w:1},
-            {kind:'charge', label:'The sea draws breath…', w:1} ],
+            {kind:'charge', label:'The sea draws breath…', w:1},
+            {kind:'summon', summon:'glass-jelly', label:'Calls her children', w:1},
+            {kind:'drain', dmg:14, label:'Drain', w:1} ],
     enrage:{ at:0.45, might:4, note:'THE MOTHER BELOW rises — 4 Might!' } },
 ];
 
 export const ACTS = [
-  { name:'Act I — The Sunken Stair', foePool:['silt-crab','lantern-eel','drowned-bell','kelp-horror','gull-revenant','barnacle-brute'],
-    elitePool:['tollkeeper','mother-of-nets'] },
-  { name:'Act II — The Flooded Archive', foePool:['mirror-wraith','cannon-hermit','choir-of-hooks','glass-jelly','tide-priest','kelp-horror','barnacle-brute'],
-    elitePool:['mother-of-nets','glass-leviathan'] },
-  { name:'Act III — The Lightless Deep', foePool:['wreck-golem','mirror-wraith','tide-priest','choir-of-hooks','cannon-hermit','glass-jelly'],
-    elitePool:['glass-leviathan','tollkeeper'] },
+  { name:'Act I — The Sunken Stair', foePool:['silt-crab','lantern-eel','drowned-bell','kelp-horror','gull-revenant','barnacle-brute','rust-shark','powder-keg'],
+    elitePool:['tollkeeper','mother-of-nets','harbormaster'] },
+  { name:'Act II — The Flooded Archive', foePool:['mirror-wraith','cannon-hermit','choir-of-hooks','glass-jelly','tide-priest','kelp-horror','barnacle-brute','drowned-scribe','rust-shark'],
+    elitePool:['mother-of-nets','glass-leviathan','harbormaster'] },
+  { name:'Act III — The Lightless Deep', foePool:['wreck-golem','mirror-wraith','tide-priest','choir-of-hooks','cannon-hermit','glass-jelly','abyssal-angler','tide-witch','drowned-scribe'],
+    elitePool:['glass-leviathan','tollkeeper','siren-queen'] },
 ];
 
 /** Encounter tables: how many foes, and which, for a node kind in an act. */

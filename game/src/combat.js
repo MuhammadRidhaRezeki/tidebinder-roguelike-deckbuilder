@@ -9,19 +9,19 @@ import { shuffle } from './mapgen.js';
 let uidCounter = 1;
 export const nextUid = () => uidCounter++;
 
-export function makeFoe(rng, id, act) {
+export function makeFoe(rng, id, act, ascension = 0) {
   const def = foeDef(id);
   const scale = 1 + act * 0.16;
   const baseHp = Array.isArray(def.hp)
     ? def.hp[0] + Math.floor(rng() * (def.hp[1] - def.hp[0] + 1))
     : def.hp;
-  const hp = Math.round(baseHp * (def.boss ? 0.78 : scale * 0.74));
+  const hp = Math.round(baseHp * (def.boss ? 0.78 : scale * 0.74) * (1 + ascension * 0.07));
   return {
     uid: nextUid(), id, name: def.name, title: def.title, art: def.art, hue: def.hue,
     elite: !!def.elite, boss: !!def.boss, hp, maxHp: hp, block: 0,
     status: { brine: 0, exposed: 0, frayed: 0, might: 0 },
     intent: null, lastMoves: [], charged: false, enraged: false, dead: false,
-    dmgScale: 0.84 + act * 0.1,
+    dmgScale: 0.84 + act * 0.1 + ascension * 0.04,
   };
 }
 
@@ -47,19 +47,23 @@ export function rollIntent(rng, foe) {
 
 /** The exact per-hit damage an intent will deal right now (for the bubble). */
 export function intentDamage(foe) {
-  if (!foe.intent || foe.intent.kind !== 'attack') return 0;
+  if (!foe.intent || (foe.intent.kind !== 'attack' && foe.intent.kind !== 'drain')) return 0;
   let dmg = Math.round(foe.intent.dmg * foe.dmgScale) + foe.status.might + (foe.charged ? 8 : 0);
   if (foe.status.frayed > 0) dmg = Math.floor(dmg * 0.75);
   return Math.max(0, dmg);
 }
 
 export function createCombat(rng, run, foeIds, kind) {
+  const deck = run.deck.map(c => ({ ...c }));
+  const innate = deck.filter(c => cardDef(c).innate);
+  const rest = deck.filter(c => !cardDef(c).innate);
   const combat = {
     kind, turn: 0, energy: 0, maxEnergy: 3,
-    foes: foeIds.map(id => makeFoe(rng, id, run.act)),
-    draw: shuffle(rng, run.deck.map(c => ({ ...c }))),
-    hand: [], discard: [], exhaust: [],
-    playerBlock: 0,
+    foes: foeIds.map(id => makeFoe(rng, id, run.act, run.ascension || 0)),
+    draw: shuffle(rng, rest),
+    hand: [], discard: [], exhaust: [], innate,
+    playerBlock: 0, blockRetain: false, drawPerTurn: 0, brineOnHit: 0,
+    mightPerKill: 0, healPerKill: 0, diceUsed: false,
     pstatus: { might: 0, thorns: 0, plating: 0, regen: 0, exposed: 0, frayed: 0 },
     firstAttackUsed: false, log: [], over: false, won: false,
   };
@@ -67,6 +71,8 @@ export function createCombat(rng, run, foeIds, kind) {
   if (has('anchor-charm')) combat.playerBlock += 9;
   if (has('barnacle-idol')) combat.pstatus.thorns += 3;
   if (has('drowned-crown-relic')) combat.pstatus.might += 1;
+  if (has('barnacle-crown')) combat.pstatus.plating += 2;
+  if (has('siren-pearl')) for (const foe of combat.foes) if (foe.elite || foe.boss) foe.status.brine += 3;
   for (const foe of combat.foes) rollIntent(rng, foe);
   return combat;
 }
@@ -88,7 +94,8 @@ export function drawCards(rng, combat, count, events) {
 /** Start of the player's turn: block falls, powers tick, energy refills. */
 export function startPlayerTurn(rng, run, combat, events) {
   combat.turn += 1;
-  combat.playerBlock = 0;
+  if (!combat.blockRetain) combat.playerBlock = 0;
+  combat.diceUsed = false;
   const p = combat.pstatus;
   if (p.plating > 0) { combat.playerBlock += p.plating; events.push({ type: 'block', target: 'hero', amount: p.plating }); }
   if (p.regen > 0 && run.hp > 0) {
@@ -100,12 +107,41 @@ export function startPlayerTurn(rng, run, combat, events) {
   combat.energy = combat.maxEnergy;
   if (combat.turn === 1) {
     if (run.relics.includes('storm-glass')) combat.energy += 1;
+    if (run.relics.includes('keepers-key')) combat.energy += 1;
+    for (const inst of combat.innate) if (combat.hand.length < 10) combat.hand.push(inst);
+    combat.innate = [];
   }
-  let draw = 5;
+  if (combat.turn % 3 === 0 && run.relics.includes('tide-clock')) {
+    combat.energy += 2;
+    events.push({ type: 'energy', amount: 2 });
+  }
+  let draw = 5 + (combat.drawPerTurn || 0);
   if (run.relics.includes('glass-eye')) draw += 1;
   if (combat.turn === 1 && run.relics.includes('tide-pearl')) draw += 2;
   drawCards(rng, combat, draw, events);
   events.push({ type: 'banner', text: combat.turn === 1 ? 'YOUR TURN' : `TURN ${combat.turn}` });
+}
+
+/**
+ * End of the player's turn: Retain cards stay, Ethereal cards exhaust,
+ * curses bite, everything else is discarded. Returns events to present.
+ */
+export function endPlayerTurn(run, combat) {
+  const events = [];
+  const kept = [];
+  for (const inst of combat.hand) {
+    const def = cardDef(inst);
+    if (def.endTurnDmg) {
+      run.hp -= def.endTurnDmg;
+      events.push({ type: 'dmg', target: 'hero', amount: def.endTurnDmg, blocked: 0, source: 'curse' });
+      combat.log.push(`🌑 <b>${def.name}</b> gnaws at you for ${def.endTurnDmg}.`);
+    }
+    if (def.retain) kept.push(inst);
+    else if (def.ethereal) { combat.exhaust.push(inst); combat.log.push(`✨ <b>${def.name}</b> dissolves, unplayed.`); }
+    else combat.discard.push(inst);
+  }
+  combat.hand = kept;
+  return events;
 }
 
 function dealDamage(run, combat, target, raw, events, source = 'card') {
@@ -129,6 +165,15 @@ function dealDamage(run, combat, target, raw, events, source = 'card') {
   if (foe.hp <= 0 && !foe.dead) {
     foe.hp = 0; foe.dead = true;
     events.push({ type: 'death', target: foe.uid, name: foe.name });
+    if (combat.mightPerKill) {
+      combat.pstatus.might += combat.mightPerKill;
+      events.push({ type: 'status', target: 'hero', key: 'might', amount: combat.mightPerKill });
+    }
+    if (combat.healPerKill && run.hp > 0) {
+      const healed = Math.min(combat.healPerKill, run.maxHp - run.hp);
+      run.hp += healed;
+      if (healed) events.push({ type: 'heal', target: 'hero', amount: healed });
+    }
   }
   return through;
 }
@@ -149,15 +194,23 @@ export function playCard(rng, run, combat, handIndex, targetUid) {
   const inst = combat.hand[handIndex];
   if (!inst) return events;
   const def = cardDef(inst);
+  if (def.unplayable) return events;
   if (def.cost > combat.energy) return events;
-  combat.energy -= def.cost;
+  let xSpent = 0;
+  if (def.xcost) { xSpent = combat.energy; combat.energy = 0; }
+  else combat.energy -= def.cost;
   combat.hand.splice(handIndex, 1);
   const living = combat.foes.filter(f => !f.dead);
   const chosen = living.find(f => f.uid === targetUid) || living[0];
   const targets = def.aoe ? living : (chosen ? [chosen] : []);
   const brineBonus = run.relics.includes('eel-skin') ? 1 : 0;
+  const blockBonus = run.relics.includes('iron-anchor') ? 2 : 0;
 
-  if (def.block) { combat.playerBlock += def.block; events.push({ type: 'block', target: 'hero', amount: def.block }); }
+  if (def.block) {
+    const gain = def.block + blockBonus;
+    combat.playerBlock += gain;
+    events.push({ type: 'block', target: 'hero', amount: gain });
+  }
   if (def.blockFromIntent) {
     const incoming = Math.max(0, ...living.map(f => intentDamage(f) * (f.intent?.hits || 1)));
     const gain = Math.max(4, incoming);
@@ -176,23 +229,54 @@ export function playCard(rng, run, combat, handIndex, targetUid) {
   if (def.plating) applyStatus(combat, 'hero', 'plating', def.plating, events);
   if (def.regen) applyStatus(combat, 'hero', 'regen', def.regen, events);
   if (def.energyPerTurn) { combat.energyPerTurn = (combat.energyPerTurn || 0) + def.energyPerTurn; events.push({ type: 'status', target: 'hero', key: 'energy', amount: def.energyPerTurn }); }
+  if (def.drawPerTurn) combat.drawPerTurn = (combat.drawPerTurn || 0) + def.drawPerTurn;
+  if (def.blockRetain) combat.blockRetain = true;
+  if (def.brineOnHit) combat.brineOnHit = (combat.brineOnHit || 0) + def.brineOnHit;
+  if (def.mightPerKill) combat.mightPerKill = (combat.mightPerKill || 0) + def.mightPerKill;
+  if (def.type === 'power' && def.healPerKill) combat.healPerKill = (combat.healPerKill || 0) + def.healPerKill;
+  if (def.frayedSelf) applyStatus(combat, 'hero', 'frayed', def.frayedSelf, events);
+  if (def.copyRandom && combat.hand.length) {
+    const src = combat.hand[Math.floor(rng() * combat.hand.length)];
+    combat.hand.push({ uid: nextUid(), id: src.id, up: src.up });
+    events.push({ type: 'copy', name: cardDef(src).name });
+  }
+  if (def.upgradeHand) {
+    for (const c of combat.hand) c.up = true;
+    events.push({ type: 'upgradeHand' });
+  }
 
   const isAttack = def.type === 'attack';
   let baseDmg = def.dmg || 0;
   if (def.dmgFromBlock) baseDmg = combat.playerBlock;
-  if (isAttack && (baseDmg > 0 || def.dmgFromBlock)) {
+  if (def.xcost) baseDmg = def.xcost * xSpent;
+  if (isAttack && (baseDmg > 0 || def.dmgFromBlock || def.detonate)) {
     let bonus = combat.pstatus.might;
     if (!combat.firstAttackUsed && run.relics.includes('ember-wick')) bonus += 5;
     combat.firstAttackUsed = true;
     const hits = def.hits || 1;
     for (const foe of targets) {
       if (foe.dead) continue;
+      if (def.stripBlock && foe.block > 0) {
+        events.push({ type: 'strip', target: foe.uid, amount: foe.block });
+        foe.block = 0;
+      }
+      let foeDmg = baseDmg;
+      if (def.detonate) { foeDmg = foe.status.brine * def.detonate; foe.status.brine = 0; }
       for (let h = 0; h < hits; h++) {
         if (foe.dead) break;
-        let dmg = baseDmg + bonus;
+        let dmg = foeDmg + bonus;
         if (def.bonusVsExposed && foe.status.exposed > 0) dmg += def.bonusVsExposed;
+        if (def.bonusVsBrine && foe.status.brine > 0) dmg += def.bonusVsBrine;
         if (combat.pstatus.frayed > 0) dmg = Math.floor(dmg * 0.75);
         dealDamage(run, combat, foe, Math.max(0, dmg), events);
+      }
+      if (def.healPerKill && foe.dead && run.hp > 0) {
+        const healed = Math.min(def.healPerKill, run.maxHp - run.hp);
+        run.hp += healed;
+        if (healed) events.push({ type: 'heal', target: 'hero', amount: healed });
+      }
+      if (combat.brineOnHit && !foe.dead) {
+        applyStatus(combat, foe, 'brine', combat.brineOnHit + brineBonus, events);
       }
     }
   }
@@ -203,6 +287,11 @@ export function playCard(rng, run, combat, handIndex, targetUid) {
     if (def.frayed) applyStatus(combat, foe, 'frayed', def.frayed, events);
   }
   if (def.draw) drawCards(rng, combat, def.draw, events);
+  if (def.cost === 0 && !combat.diceUsed && run.relics.includes('whalebone-dice')) {
+    combat.diceUsed = true;
+    drawCards(rng, combat, 1, events);
+    events.push({ type: 'dice' });
+  }
 
   if (def.type === 'power') events.push({ type: 'power', name: def.name });
   else if (def.exhaust) combat.exhaust.push(inst);
@@ -215,13 +304,18 @@ export function playCard(rng, run, combat, handIndex, targetUid) {
 export function useFlask(rng, run, combat, flaskId) {
   const events = [];
   const living = combat.foes.filter(f => !f.dead);
+  const amp = run.relics.includes('storm-bottle') ? 1.5 : 1;
+  const n = base => Math.round(base * amp);
   if (flaskId === 'heal') {
-    const healed = Math.min(14, run.maxHp - run.hp);
+    const healed = Math.min(n(14), run.maxHp - run.hp);
     run.hp += healed; events.push({ type: 'heal', target: 'hero', amount: healed });
-  } else if (flaskId === 'energy') { combat.energy += 2; events.push({ type: 'energy', amount: 2 }); }
-  else if (flaskId === 'ward') { combat.playerBlock += 14; events.push({ type: 'block', target: 'hero', amount: 14 }); }
-  else if (flaskId === 'bomb') for (const foe of living) dealDamage(run, combat, foe, 16, events, 'flask');
-  else if (flaskId === 'brine') for (const foe of living) applyStatus(combat, foe, 'brine', 6, events);
+  } else if (flaskId === 'energy') { combat.energy += n(2); events.push({ type: 'energy', amount: n(2) }); }
+  else if (flaskId === 'ward') { combat.playerBlock += n(14); events.push({ type: 'block', target: 'hero', amount: n(14) }); }
+  else if (flaskId === 'bomb') for (const foe of living) dealDamage(run, combat, foe, n(16), events, 'flask');
+  else if (flaskId === 'brine') for (const foe of living) applyStatus(combat, foe, 'brine', n(6), events);
+  else if (flaskId === 'might') applyStatus(combat, 'hero', 'might', n(2), events);
+  else if (flaskId === 'draw') drawCards(rng, combat, n(3), events);
+  else if (flaskId === 'gold') { run.gold += n(60); events.push({ type: 'gold', amount: n(60) }); }
   checkCombatEnd(combat, events);
   return events;
 }
@@ -295,6 +389,34 @@ export function* enemyPhase(rng, run, combat) {
     } else if (intent.kind === 'charge') {
       foe.charged = true;
       events.push({ type: 'charge', target: foe.uid, name: foe.name });
+    } else if (intent.kind === 'summon') {
+      const living = combat.foes.filter(f => !f.dead).length;
+      if (living < 3 && intent.summon) {
+        const minion = makeFoe(rng, intent.summon, run.act, run.ascension || 0);
+        rollIntent(rng, minion);
+        combat.foes.push(minion);
+        events.push({ type: 'summon', target: minion.uid, name: minion.name, by: foe.name });
+      } else {
+        foe.status.might += 2;
+        events.push({ type: 'status', target: foe.uid, key: 'might', amount: 2 });
+      }
+    } else if (intent.kind === 'drain') {
+      const perHit = intentDamage(foe);
+      const through = dealDamage(run, combat, 'hero', perHit, events, 'foe');
+      if (combat.pstatus.thorns > 0 && !foe.dead) {
+        dealDamage(run, combat, foe, combat.pstatus.thorns, events, 'thorns');
+      }
+      if (through > 0 && !foe.dead) {
+        const healed = Math.min(through, foe.maxHp - foe.hp);
+        foe.hp += healed;
+        if (healed) events.push({ type: 'heal', target: foe.uid, amount: healed });
+      }
+      foe.charged = false;
+    } else if (intent.kind === 'curse') {
+      if (intent.curse) {
+        combat.discard.push({ uid: nextUid(), id: intent.curse, up: false });
+        events.push({ type: 'curse', target: 'hero', name: foe.name, curse: intent.curse });
+      }
     }
     // Boss enrage, once, below the threshold.
     const def = foeDef(foe.id);

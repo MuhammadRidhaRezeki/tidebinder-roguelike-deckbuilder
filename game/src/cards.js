@@ -127,6 +127,98 @@ export const CARDS = [
   { id:'phoenix-oil', name:'Phoenix Oil', cost:1, type:'skill', rarity:'rare', icon:'🧴',
     heal:12, energy:1, exhaust:true, text:'Heal <b>12</b> HP. Gain <b>1 Energy</b>. Exhaust.',
     up:{ heal:16, energy:2, text:'Heal <b>16</b> HP. Gain <b>2 Energy</b>. Exhaust.' } },
+
+  // ---- commons, second tide ----
+  { id:'glass-knife', name:'Glass Knife', cost:1, type:'attack', rarity:'common', icon:'🔪',
+    dmg:11, ethereal:true, text:'Deal <b>11</b> damage. <b>Ethereal</b> (exhausts if unplayed).',
+    up:{ dmg:15, text:'Deal <b>15</b> damage. <b>Ethereal</b>.' } },
+  { id:'tide-pool', name:'Tide Pool', cost:1, type:'skill', rarity:'common', icon:'🦀',
+    block:5, energy:1, text:'Gain <b>5 Block</b> and <b>1 Energy</b>.',
+    up:{ block:8, text:'Gain <b>8 Block</b> and <b>1 Energy</b>.' } },
+  { id:'salt-in-wound', name:'Salt in the Wound', cost:1, type:'attack', rarity:'common', icon:'🧂',
+    dmg:5, bonusVsBrine:6, text:'Deal <b>5</b> damage. <b>+6</b> vs Brined foes.',
+    up:{ dmg:7, bonusVsBrine:9, text:'Deal <b>7</b> damage. <b>+9</b> vs Brined foes.' } },
+  { id:'driftwood-shield', name:'Driftwood Shield', cost:1, type:'skill', rarity:'common', icon:'🪵',
+    block:7, retain:true, text:'Gain <b>7 Block</b>. <b>Retain</b> (kept in hand at end of turn).',
+    up:{ block:10, text:'Gain <b>10 Block</b>. <b>Retain</b>.' } },
+  { id:'chum', name:'Chum', cost:0, type:'skill', rarity:'common', icon:'🐟',
+    exposed:1, frayed:1, text:'Apply <b>1 Exposed</b> and <b>1 Frayed</b>.',
+    up:{ exposed:2, frayed:2, text:'Apply <b>2 Exposed</b> and <b>2 Frayed</b>.' } },
+  { id:'keel-haul', name:'Keelhaul', cost:2, type:'attack', rarity:'common', icon:'⛵',
+    dmg:10, stripBlock:true, text:'Deal <b>10</b> damage. Remove all enemy <b>Block</b> first.',
+    up:{ dmg:14, text:'Deal <b>14</b> damage. Remove all enemy <b>Block</b> first.' } },
+  { id:'lantern-keeper', name:"Keeper's Routine", cost:1, type:'skill', rarity:'common', icon:'🗝️',
+    draw:2, block:4, text:'Draw <b>2</b>. Gain <b>4 Block</b>.',
+    up:{ draw:2, block:7, text:'Draw <b>2</b>. Gain <b>7 Block</b>.' } },
+  { id:'undertow-grip', name:'Undertow Grip', cost:1, type:'attack', rarity:'common', icon:'🦑',
+    dmg:6, frayed:1, text:'Deal <b>6</b> damage. Apply <b>1 Frayed</b>.',
+    up:{ dmg:9, frayed:2, text:'Deal <b>9</b> damage. Apply <b>2 Frayed</b>.' } },
+
+  // ---- uncommons, second tide ----
+  { id:'brine-bloom', name:'Brine Bloom', cost:1, type:'skill', rarity:'uncommon', icon:'🪸',
+    brine:3, draw:1, aoe:true, text:'Apply <b>3 Brine</b> to <b>ALL</b>. Draw <b>1</b>.',
+    up:{ brine:5, text:'Apply <b>5 Brine</b> to <b>ALL</b>. Draw <b>1</b>.' } },
+  { id:'detonate', name:'Salt Detonation', cost:1, type:'attack', rarity:'uncommon', icon:'🧨',
+    detonate:3, text:'Deal damage equal to <b>3×</b> the foe\'s <b>Brine</b>, then remove it.',
+    up:{ detonate:4, text:'Deal damage equal to <b>4×</b> the foe\'s <b>Brine</b>, then remove it.' } },
+  { id:'echo-chamber', name:'Echo Chamber', cost:1, type:'skill', rarity:'uncommon', icon:'🐚',
+    copyRandom:true, exhaust:true, text:'Add a <b>copy</b> of a random card in your hand. Exhaust.',
+    up:{ cost:0, text:'Add a <b>copy</b> of a random card in your hand. Exhaust.' } },
+  { id:'storm-surge-x', name:'Storm Surge', cost:0, type:'attack', rarity:'uncommon', icon:'🌊',
+    xcost:5, text:'Spend all Energy. Deal <b>5</b> damage per Energy spent.',
+    up:{ xcost:7, text:'Spend all Energy. Deal <b>7</b> damage per Energy spent.' } },
+  { id:'barnacle-heart', name:'Barnacle Heart', cost:1, type:'power', rarity:'uncommon', icon:'🫀',
+    thorns:3, text:'Gain <b>3 Barnacles</b> (attackers take 3).',
+    up:{ thorns:5, text:'Gain <b>5 Barnacles</b>.' } },
+  { id:'second-lantern', name:'Second Lantern', cost:2, type:'power', rarity:'uncommon', icon:'🏮',
+    drawPerTurn:1, text:'Draw <b>1 extra card</b> each turn.',
+    up:{ cost:1, text:'Draw <b>1 extra card</b> each turn.' } },
+  { id:'blood-tide', name:'Blood Tide', cost:2, type:'attack', rarity:'uncommon', icon:'🩸',
+    dmg:14, healPerKill:8, text:'Deal <b>14</b> damage. If it kills, heal <b>8</b> HP.',
+    up:{ dmg:18, healPerKill:12, text:'Deal <b>18</b> damage. If it kills, heal <b>12</b> HP.' } },
+  { id:'fog-bank', name:'Fog Bank', cost:1, type:'skill', rarity:'uncommon', icon:'🌫️',
+    frayed:2, aoe:true, block:5, text:'Gain <b>5 Block</b>. Apply <b>2 Frayed</b> to <b>ALL</b>.',
+    up:{ frayed:3, block:8, text:'Gain <b>8 Block</b>. Apply <b>3 Frayed</b> to <b>ALL</b>.' } },
+  { id:'harpoon', name:'Harpoon', cost:2, type:'attack', rarity:'uncommon', icon:'🎣',
+    dmg:16, innate:true, text:'<b>Innate</b> (always in your opening hand). Deal <b>16</b> damage.',
+    up:{ dmg:22, text:'<b>Innate</b>. Deal <b>22</b> damage.' } },
+  { id:'tidebound-armor', name:'Tidebound Armor', cost:2, type:'power', rarity:'uncommon', icon:'🛡️',
+    blockRetain:true, text:'Your <b>Block no longer fades</b> at the start of your turn.',
+    up:{ cost:1, text:'Your <b>Block no longer fades</b> at the start of your turn.' } },
+
+  // ---- rares, second tide ----
+  { id:'the-ninth-light', name:'The Ninth Light', cost:3, type:'power', rarity:'rare', icon:'🌟',
+    might:2, drawPerTurn:1, energyPerTurn:1, text:'Gain <b>2 Might</b>, draw <b>+1</b> and gain <b>+1 Energy</b> each turn.',
+    up:{ cost:2, text:'Gain <b>2 Might</b>, draw <b>+1</b> and gain <b>+1 Energy</b> each turn.' } },
+  { id:'maelstrom', name:'Maelstrom', cost:3, type:'attack', rarity:'rare', icon:'🌀',
+    dmg:9, hits:3, aoe:true, text:'Deal <b>9</b> damage <b>3 times</b> to <b>ALL</b> enemies.',
+    up:{ dmg:12, text:'Deal <b>12</b> damage <b>3 times</b> to <b>ALL</b> enemies.' } },
+  { id:'dead-calm', name:'Dead Calm', cost:2, type:'skill', rarity:'rare', icon:'🪞',
+    block:12, energy:2, draw:2, exhaust:true, text:'Gain <b>12 Block</b>, <b>2 Energy</b>, draw <b>2</b>. Exhaust.',
+    up:{ block:16, draw:3, text:'Gain <b>16 Block</b>, <b>2 Energy</b>, draw <b>3</b>. Exhaust.' } },
+  { id:'crown-of-salt', name:'Crown of Salt', cost:2, type:'power', rarity:'rare', icon:'👑',
+    brineOnHit:2, text:'Your Attacks apply <b>2 Brine</b>.',
+    up:{ brineOnHit:3, text:'Your Attacks apply <b>3 Brine</b>.' } },
+  { id:'leviathans-heart', name:"Leviathan's Heart", cost:2, type:'power', rarity:'rare', icon:'🐋',
+    mightPerKill:1, healPerKill:4, text:'Whenever a foe dies, gain <b>1 Might</b> and heal <b>4</b> HP.',
+    up:{ cost:1, text:'Whenever a foe dies, gain <b>1 Might</b> and heal <b>4</b> HP.' } },
+  { id:'perfect-tide', name:'Perfect Tide', cost:1, type:'skill', rarity:'rare', icon:'🌕',
+    upgradeHand:true, exhaust:true, text:'<b>Upgrade</b> every card in your hand for this combat. Exhaust.',
+    up:{ cost:0, text:'<b>Upgrade</b> every card in your hand for this combat. Exhaust.' } },
+  { id:'anchor-drop', name:'Anchor Drop', cost:3, type:'attack', rarity:'rare', icon:'⚓',
+    dmg:26, exposed:2, text:'Deal <b>26</b> damage. Apply <b>2 Exposed</b>.',
+    up:{ dmg:34, exposed:3, text:'Deal <b>34</b> damage. Apply <b>3 Exposed</b>.' } },
+  { id:'siren-song', name:'Siren Song', cost:2, type:'skill', rarity:'rare', icon:'🧜',
+    frayed:3, exposed:2, aoe:true, text:'Apply <b>3 Frayed</b> and <b>2 Exposed</b> to <b>ALL</b> enemies.',
+    up:{ cost:1, text:'Apply <b>3 Frayed</b> and <b>2 Exposed</b> to <b>ALL</b> enemies.' } },
+
+  // ---- curses: the tower adds these to your deck ----
+  { id:'curse-sodden', name:'Sodden', cost:0, type:'curse', rarity:'curse', icon:'💧',
+    unplayable:true, ethereal:true, text:'<b>Unplayable.</b> Ethereal. The pages stick together.' },
+  { id:'curse-regret', name:'Regret', cost:0, type:'curse', rarity:'curse', icon:'🌑',
+    unplayable:true, endTurnDmg:3, text:'<b>Unplayable.</b> At end of turn, lose <b>3 HP</b>.' },
+  { id:'curse-doubt', name:'Doubt', cost:1, type:'curse', rarity:'curse', icon:'🫥',
+    frayedSelf:1, exhaust:true, text:'Gain <b>1 Frayed</b>. Exhaust. (You can pay to shake it off.)' },
 ];
 
 export const CARD_BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
@@ -161,6 +253,16 @@ export const RELICS = [
   { id:'drowned-crown-relic', name:'Crown of the Deep', icon:'👑', text:'Start each combat with 1 Might.' },
   { id:'lucky-doubloon', name:'Lucky Doubloon', icon:'🪙', text:'Gain 90 gold now.' },
   { id:'phoenix-feather', name:'Phoenix Feather', icon:'🪶', text:'The first time you would die, revive at 30% HP.' },
+  { id:'keepers-key', name:"Keeper's Key", icon:'🗝️', text:'Start each combat with 1 extra Energy.' },
+  { id:'siren-pearl', name:'Siren Pearl', icon:'🫧', text:'Elites and bosses start with 3 Brine.' },
+  { id:'iron-anchor', name:'Iron Anchor', icon:'⚓', text:'Block you gain is +2.' },
+  { id:'gilded-net', name:'Gilded Net', icon:'🥅', text:'Card rewards offer 4 choices instead of 3.' },
+  { id:'whalebone-dice', name:'Whalebone Dice', icon:'🎲', text:'Whenever you play a 0-cost card, draw 1 (once per turn).' },
+  { id:'deep-chart', name:'Chart of the Deep', icon:'🗺️', text:'Rest sites also let you remove a card.' },
+  { id:'storm-bottle', name:'Storm Bottle', icon:'🍾', text:'Flasks are 50% stronger.' },
+  { id:'barnacle-crown', name:'Barnacle Crown', icon:'🐚', text:'Start each combat with 2 Plating (Block each turn).' },
+  { id:'tide-clock', name:'Tide Clock', icon:'🕰️', text:'Every 3rd turn, gain 2 Energy.' },
+  { id:'mother-pearl', name:'Mother Pearl', icon:'🦪', text:'+14 Max HP. Heal 14 now.' },
 ];
 
 export const RELIC_BY_ID = Object.fromEntries(RELICS.map(r => [r.id, r]));
@@ -171,6 +273,9 @@ export const FLASKS = [
   { id:'bomb', name:'Powder Flask', icon:'💣', text:'Deal 16 damage to ALL enemies.' },
   { id:'ward', name:'Ward Flask', icon:'🛡️', text:'Gain 14 Block.' },
   { id:'brine', name:'Brine Flask', icon:'☠️', text:'Apply 6 Brine to ALL enemies.' },
+  { id:'might', name:'Might Flask', icon:'💪', text:'Gain 2 Might.' },
+  { id:'draw', name:'Clarity Flask', icon:'🔭', text:'Draw 3 cards.' },
+  { id:'gold', name:'Gilded Flask', icon:'🪙', text:'Gain 60 gold.' },
 ];
 export const FLASK_BY_ID = Object.fromEntries(FLASKS.map(f => [f.id, f]));
 
@@ -193,4 +298,4 @@ export function rewardPool(rng, act, count, elite = false) {
   return out;
 }
 
-export const CARD_PRICE = { common: 55, uncommon: 85, rare: 150, starter: 40 };
+export const CARD_PRICE = { common: 55, uncommon: 85, rare: 150, starter: 40, curse: 0 };

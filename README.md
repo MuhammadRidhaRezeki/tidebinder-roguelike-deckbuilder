@@ -26,16 +26,23 @@ seed always builds the same tower.
 
 ## What's inside
 
-- 40 original cards (attacks, skills, powers) with upgrades and
-  synergies: Brine poison, Exposed, Frayed, Might, Barnacles, Block,
-  draw/energy engines, exhaust finishers.
-- 18 foes across 3 acts — regulars, elites and 3 bosses — each with
-  weighted, telegraphed intents and boss enrage phases.
+- 66 original cards (attacks, skills, powers) plus 3 curses the tower
+  slips into your deck — upgrades and synergies: Brine poison and
+  detonation, Exposed, Frayed, Might, Barnacles, Block-retain,
+  draw/energy engines, exhaust finishers, Retain / Innate / Ethereal
+  keywords, X-cost storms, card copying and whole-hand upgrades.
+- 25 foes across 3 acts — regulars, 5 elites and 3 bosses — each with
+  weighted, telegraphed intents: summons, life-drains, deck curses,
+  gold theft, charged slams and boss enrage phases.
 - A branching map per act: fights, elites, rests (heal / forge /
-  train), a salvage shop, story events and treasure.
-- 16 relics, drinkable flasks, gold economy, card removal.
+  train), a salvage shop, 13 story events and treasure.
+- 26 relics, 8 drinkable flasks, gold economy, card removal.
+- Meta layer: 5 ascension levels, a daily seed, save & resume,
+  lifetime stats and a full in-game codex of cards, relics and foes.
 - Animated combat: fanned hand, floating damage numbers, particles,
-  lunging foes, turn banners and a ship's log.
+  lunging foes, turn banners, an incoming-damage readout and a
+  ship's log. Balance verified with a headless greedy-bot simulation
+  (22% full-run win rate at ascension 0 over 300 seeds).
 
 ## Source layout
 

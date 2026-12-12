@@ -3,7 +3,8 @@
 // shop, rest, events, deck viewer and help. main.js owns state and input;
 // this file only turns state into markup (data-action attributes).
 
-import { cardDef, CARD_BY_ID, RELIC_BY_ID, FLASK_BY_ID } from './cards.js';
+import { cardDef, CARD_BY_ID, CARDS, RELICS, RELIC_BY_ID, FLASK_BY_ID } from './cards.js';
+import { ENEMIES, ELITES } from './enemies.js';
 import { intentDamage } from './combat.js';
 import { NODE_META } from './mapgen.js';
 import { ACTS, BOSSES } from './enemies.js';
@@ -55,6 +56,9 @@ export function intentHtml(foe) {
   else if (it.kind === 'buff') { cls += ' buff'; main = `⬆️ ${it.label || 'Buff'} +${it.might || ''}`; sub = 'empowering'; }
   else if (it.kind === 'debuff') { cls += ' debuff'; main = `☠️ ${it.label || 'Curse'}`; sub = 'hexing you'; }
   else if (it.kind === 'charge') { cls += ' charge'; main = `🔥 ${it.label || 'Charging…'}`; sub = 'big hit next'; }
+  else if (it.kind === 'summon') { cls += ' buff'; main = `👥 ${it.label || 'Summoning'}`; sub = 'calling aid'; }
+  else if (it.kind === 'drain') { main = `🩸 ${intentDamage(foe)}`; sub = 'drain · heals itself'; }
+  else if (it.kind === 'curse') { cls += ' debuff'; main = `🌑 ${it.label || 'Curse'}`; sub = 'cursing your deck'; }
   return `<div class="${cls}"><span>${main}</span><small>${sub}</small></div>`;
 }
 
@@ -86,32 +90,72 @@ export function topbar(state) {
 }
 
 export function titleScreen(state) {
-  const fanIds = ['perfect-storm', 'leviathan-call', 'heart-of-the-deep', 'unsinkable', 'final-bell'];
+  const fanIds = ['maelstrom', 'the-ninth-light', 'heart-of-the-deep', 'crown-of-salt', 'final-bell'];
   const fan = fanIds.map((id, i) => {
     const r = (i - 2) * 7, y = Math.abs(i - 2) * 14;
     return cardHtml({ id, up: false }, { style: `--r:${r}deg;--y:${y}px` });
   }).join('');
+  const meta = state.meta || {};
+  const asc = state.ascension || 0;
+  const ascLabel = asc === 0 ? 'Ascension 0 — the calm climb'
+    : `Ascension ${asc} — foes +${asc * 7}% HP, +${asc * 4}% damage`;
   return `<div class="title-wrap">
     <div class="logo-kicker">A ROGUELIKE DECKBUILDER</div>
     <h1 class="logo">TIDE<b>BINDER</b></h1>
     <div class="logo-tag">Climb the drowned lighthouse. Bind the storm. Read every intent — or feed the tide.</div>
     <div class="menu">
+      ${state.hasSave ? '<button class="bigbtn" data-action="continue">▶ &nbsp;Continue the Climb</button>' : ''}
       <button class="bigbtn" data-action="start">🏮 &nbsp;Begin the Climb</button>
-      <button class="ghostbtn" data-action="help">How to Play</button>
+      <div class="menu-row">
+        <button class="ghostbtn" data-action="daily">📅 Daily Seed</button>
+        <button class="ghostbtn" data-action="codex">📖 Codex</button>
+        <button class="ghostbtn" data-action="help">How to Play</button>
+      </div>
       <div class="seedrow"><label for="seed">Run seed</label>
         <input id="seed" maxlength="12" value="${esc(state.seedText)}" autocomplete="off" spellcheck="false">
         <button class="iconbtn" data-action="random-seed">🎲 Random</button></div>
+      <div class="seedrow"><button class="iconbtn" data-action="asc-down">−</button>
+        <span class="asc-label" title="Win a run to unlock higher ascensions">${ascLabel}</span>
+        <button class="iconbtn" data-action="asc-up">+</button></div>
+      ${meta.runs ? `<div class="meta-line">${meta.runs} climbs · ${meta.wins || 0} victories · best floor ${meta.bestFloor || 0}${meta.bestAsc ? ` · highest ascension cleared ${meta.bestAsc}` : ''}</div>` : ''}
     </div>
     <div class="title-hero">${heroArt(300)}</div>
     <div class="title-fan">${fan}</div>
     <div class="title-foes">${foeArt('mother', 275)}</div>
     <div class="feature-chips">
-      <span class="chip"><b>40 cards</b> to draft &amp; upgrade</span>
+      <span class="chip"><b>66 cards</b> + curses · retain · innate · X-cost</span>
       <span class="chip"><b>3 acts</b> · branching tower map</span>
-      <span class="chip"><b>18 foes</b> with telegraphed intents</span>
-      <span class="chip"><b>16 relics</b> · elites · shops · events</span>
-      <span class="chip">Keyboard <b>1–9</b> + mouse</span>
+      <span class="chip"><b>25 foes</b> · summons · drains · two-phase bosses</span>
+      <span class="chip"><b>26 relics</b> · 13 events · elites · shops</span>
+      <span class="chip"><b>Ascension</b> · daily seed · save &amp; resume</span>
     </div>
+  </div>`;
+}
+
+export function codexOverlay(state) {
+  const tab = state.overlay.tab || 'cards';
+  const tabs = [['cards', '🂠 Cards'], ['relics', '🏺 Relics'], ['foes', '💀 Foes']]
+    .map(([id, label]) => `<button class="iconbtn ${tab === id ? 'tab-on' : ''}" data-action="codex-tab" data-arg="${id}">${label}</button>`).join('');
+  let body = '';
+  if (tab === 'cards') {
+    body = `<div class="deck-grid codex-grid">${CARDS.map(c =>
+      cardHtml({ id: c.id, up: false })).join('')}</div>`;
+  } else if (tab === 'relics') {
+    body = `<div class="codex-list">${RELICS.map(r =>
+      `<div class="codex-row"><span class="codex-ic">${r.icon}</span><div><b>${esc(r.name)}</b><p>${esc(r.text)}</p></div></div>`).join('')}</div>`;
+  } else {
+    const all = [...Object.values(ENEMIES), ...Object.values(ELITES), ...BOSSES];
+    body = `<div class="codex-foes">${all.map(f =>
+      `<div class="codex-foe"><div class="codex-art">${foeArt(f.art, f.hue)}</div>
+       <b>${esc(f.name)}</b><small>${esc(f.title)}</small>
+       <span>${Array.isArray(f.hp) ? `${f.hp[0]}–${f.hp[1]}` : f.hp} HP${f.elite ? ' · ELITE' : f.boss ? ' · BOSS' : ''}</span></div>`).join('')}</div>`;
+  }
+  return `<div class="overlay">
+    <h2 class="screen-title">📖 The Keeper's Codex</h2>
+    <div class="screen-sub">Every card, relic and drowned thing in the tower — know them before they know you.</div>
+    <div class="codex-tabs">${tabs}</div>
+    ${body}
+    <button class="ghostbtn" data-action="close-overlay">Close (Esc)</button>
   </div>`;
 }
 
@@ -162,7 +206,7 @@ export function combatScreen(state) {
     const r = (i - mid) * 3.4, y = Math.abs(i - mid) * Math.abs(i - mid) * 3.2;
     return cardHtml(inst, {
       key: i + 1, action: 'card', arg: i,
-      unplayable: def.cost > combat.energy || state.busy,
+      unplayable: def.unplayable || def.cost > combat.energy || state.busy,
       selected: selected === i,
       playing: state.playingIndex === i,
       dealt: state.justDealt,
@@ -172,6 +216,11 @@ export function combatScreen(state) {
 
   const log = combat.log.slice(-4).map(line => `<div>${line}</div>`).join('');
   const selDef = selected !== null && combat.hand[selected] ? cardDef(combat.hand[selected]) : null;
+  const incoming = living.reduce((sum, f) => sum + intentDamage(f) * (f.intent?.hits || 1), 0);
+  const throughBlock = Math.max(0, incoming - combat.playerBlock);
+  const tutorial = state.tutorial && combat.turn === 1
+    ? '<div class="tutorial-hint">🏮 Click a card (or press 1–9), then click a foe. The bubble above each foe is its next move — block at least that much, or kill it first. Space ends your turn.</div>'
+    : '';
 
   return `${topbar(state)}
   <section class="battlefield">
@@ -184,6 +233,9 @@ export function combatScreen(state) {
     ${hero}${foes}
     ${state.banner ? `<div class="turnbanner">${esc(state.banner)}</div>` : ''}
     ${selDef ? `<div class="target-hint">🎯 ${esc(selDef.name)} — click an enemy to strike · Esc to cancel</div>` : ''}
+    ${tutorial}
+    ${incoming > 0 ? `<div class="incoming ${throughBlock > 0 ? 'danger' : 'safe'}">⚔️ Incoming <b>${incoming}</b>${combat.playerBlock > 0 ? ` · 🛡️ ${combat.playerBlock} block` : ''}${throughBlock > 0 ? ` · <b>${throughBlock} will get through</b>` : ' · fully blocked'}</div>` : ''}
+    ${run.hp <= run.maxHp * 0.25 ? '<div class="lowhp-vignette"></div>' : ''}
   </section>
   <section class="handbar">
     <div class="energy-orb" title="Energy: spend it to play cards"><div class="num">${combat.energy}</div><div class="lbl">ENERGY</div></div>
@@ -317,6 +369,8 @@ export function restScreen(state) {
         <p>Upgrade one card in your deck — stronger numbers, forever.</p></button>
       <button class="service" data-action="rest-train"><h3>🏋️ Train</h3>
         <p>Drill with rope and anchor until it hurts. <b>+5 Max HP</b>, heal 5.</p></button>
+      ${run.relics.includes('deep-chart') ? `<button class="service" data-action="rest-remove"><h3>🗺️ Chart a Leaner Deck</h3>
+        <p>The Chart of the Deep shows a shortcut: <b>remove a card</b> from your deck.</p></button>` : ''}
     </div>
   </section>`;
 }
@@ -381,7 +435,9 @@ export function helpOverlay() {
         <li><b>☠️ Brine</b> deals its number in damage each enemy turn, then drops by 1.</li>
         <li><b>💧 Exposed</b> takes +50% attack damage. <b>🕸️ Frayed</b> deals −25%.</li>
         <li><b>💪 Might</b> adds damage to every hit. Multi-hit cards love it.</li>
-        <li><b>🐚 Barnacles</b> sting attackers back. <b>🔥 Exhaust</b> cards leave the fight.</li></ul></div>
+        <li><b>🐚 Barnacles</b> sting attackers back. <b>🔥 Exhaust</b> cards leave the fight.</li>
+        <li><b>📌 Retain</b> cards stay in hand. <b>✨ Ethereal</b> cards exhaust if unplayed. <b>🎯 Innate</b> cards open every fight.</li>
+        <li><b>🌑 Curses</b> clog your deck — some bite each turn. Remove them at shops and rests.</li></ul></div>
       <div class="help-card"><h3>🗺️ The climb</h3><ul>
         <li>Pick a glowing room on the <b>branching map</b>: fights, elites, rests, shops, events, treasure.</li>
         <li>After each fight, <b>draft 1 of 3 cards</b> — or skip to stay lean.</li>
@@ -431,7 +487,9 @@ export function renderApp(state) {
     default: html = titleScreen(state);
   }
   if (state.overlay) {
-    html += state.overlay.kind === 'help' ? helpOverlay() : deckOverlay(state);
+    html += state.overlay.kind === 'help' ? helpOverlay()
+      : state.overlay.kind === 'codex' ? codexOverlay(state)
+      : deckOverlay(state);
   }
   return html;
 }

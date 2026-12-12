@@ -179,6 +179,71 @@ const ART = {
     <path d="M94 140 Q120 162 146 140 L136 158 L122 146 L108 160Z" fill="#341a5c"/>
     <path d="M54 150 Q12 176 16 226 M186 150 Q228 176 224 226" stroke="hsl(${h} 55% 44%)" stroke-width="18" fill="none" stroke-linecap="round"/>
     <circle cx="120" cy="196" r="17" fill="#ff6b9e"/><circle cx="120" cy="196" r="30" fill="#ff6b9e" opacity=".28"/>`,
+  shark: h => `
+    <path d="M14 140 Q70 78 150 84 Q214 90 228 128 Q200 176 128 182 Q52 186 14 140Z" ${F(h)}/>
+    <path d="M104 84 L128 34 L150 86Z" ${F(h)}/>
+    <path d="M18 140 L-2 104 L34 118 L30 160 L4 178Z" fill="hsl(${h} 60% 36%)"/>
+    <path d="M60 168 Q130 190 204 142 Q170 186 104 184 Q70 182 60 168Z" fill="hsl(${h} 45% 78%)" opacity=".85"/>
+    ${eye(192, 116, 6, '#ffb3a8')}
+    <path d="M168 150 Q196 158 222 138 L212 158 L198 146 L186 162 L176 148Z" fill="#f4fbff"/>
+    <path d="M70 110 q26-14 54-12 M64 128 q30-12 60-8" stroke="rgba(255,255,255,.4)" stroke-width="5" fill="none"/>
+    <circle cx="96" cy="140" r="9" fill="hsl(${h} 70% 30%)" opacity=".7"/><circle cx="130" cy="122" r="6" fill="hsl(${h} 70% 30%)" opacity=".7"/>`,
+  scribe: h => `
+    <path d="M68 234 L84 112 Q88 70 120 66 Q152 70 156 112 L172 234 Q120 248 68 234Z" ${F(h)}/>
+    <circle cx="120" cy="54" r="30" fill="hsl(${h} 38% 78%)" stroke="hsl(${h} 55% 42%)" stroke-width="2.5"/>
+    <path d="M90 48 Q120 20 150 48 L144 62 Q120 44 96 62Z" fill="hsl(${h} 55% 30%)"/>
+    ${eye(108, 54, 4.5, '#10243e')}${eye(132, 54, 4.5, '#10243e')}
+    <rect x="76" y="122" width="88" height="66" rx="6" fill="#f0dfb2" stroke="#8a6428" stroke-width="3" transform="rotate(-3 120 155)"/>
+    <path d="M88 140 h64 M88 154 h52 M88 168 h58" stroke="#5a4a28" stroke-width="3.5"/>
+    <path d="M164 108 Q196 92 202 58" stroke="hsl(${h} 38% 78%)" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M202 58 Q222 30 214 12 Q196 30 198 54Z" fill="#eaf7ff" stroke="#9fc4d8" stroke-width="2"/>`,
+  keg: h => `
+    <path d="M64 84 Q120 62 176 84 L186 196 Q120 220 54 196Z" ${F(h)}/>
+    <path d="M58 118 Q120 100 182 118 M56 162 Q120 146 184 162" stroke="#3a2a18" stroke-width="9" fill="none"/>
+    <ellipse cx="120" cy="82" rx="57" ry="15" fill="hsl(${h} 55% 30%)" stroke="hsl(${h} 70% 62%)" stroke-width="3"/>
+    ${eye(98, 138, 7, '#ffe2a8')}${eye(142, 138, 7, '#ffe2a8')}
+    <path d="M96 176 Q120 164 144 176" stroke="#2c1408" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M120 68 Q116 44 134 36" stroke="#8a6428" stroke-width="5" fill="none"/>
+    <path d="M134 36 l6-14 M134 36 l14-8 M134 36 l-2-16" stroke="#ffd76a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="134" cy="34" r="7" fill="#ffb648"/><circle cx="134" cy="34" r="15" fill="#ffb648" opacity=".35"/>`,
+  angler: h => `
+    <path d="M28 168 Q36 92 112 76 Q196 62 216 124 Q226 180 160 204 Q72 228 28 168Z" ${F(h)}/>
+    <path d="M112 76 Q108 36 146 26" stroke="hsl(${h} 55% 40%)" stroke-width="7" fill="none"/>
+    <circle cx="152" cy="26" r="14" fill="#a8f0ff"/><circle cx="152" cy="26" r="27" fill="#7fd4ff" opacity=".32"/>
+    ${eye(172, 112, 7, '#cfe9ff')}
+    <path d="M120 168 Q168 196 214 140 L200 178 L182 152 L166 184 L150 154 L134 182Z" fill="#eaf7ff"/>
+    <path d="M44 130 Q20 110 12 82 Q44 92 58 116Z" fill="hsl(${h} 60% 44%)"/>
+    <path d="M70 196 l-12 30 M112 206 l-4 30" stroke="hsl(${h} 55% 36%)" stroke-width="9" stroke-linecap="round"/>`,
+  witch: h => `
+    <path d="M66 234 L84 116 Q88 74 120 70 Q152 74 156 116 L174 234 Q120 248 66 234Z" ${F(h)}/>
+    <circle cx="120" cy="60" r="29" fill="hsl(${h} 42% 76%)" stroke="hsl(${h} 55% 38%)" stroke-width="2.5"/>
+    <path d="M74 56 Q120 30 166 56 L120 -6Z" fill="hsl(${h} 58% 26%)"/>
+    <ellipse cx="120" cy="58" rx="52" ry="11" fill="hsl(${h} 58% 32%)"/>
+    ${eye(109, 62, 4.5, '#0c2c20')}${eye(131, 62, 4.5, '#0c2c20')}
+    <path d="M108 80 Q120 88 132 80" stroke="#0c2c20" stroke-width="3" fill="none"/>
+    <path d="M156 122 Q194 116 204 84" stroke="hsl(${h} 42% 76%)" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M204 84 l10-34" stroke="#5a3a14" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="216" cy="44" r="10" fill="#8ff0c8"/><circle cx="216" cy="44" r="19" fill="#8ff0c8" opacity=".3"/>
+    <path d="M120 104 L120 220" stroke="#8ff0c8" stroke-width="4" stroke-dasharray="3 10"/>`,
+  harbormaster: h => `
+    <path d="M62 234 L80 110 Q84 68 120 64 Q156 68 160 110 L178 234 Q120 248 62 234Z" ${F(h)}/>
+    <circle cx="120" cy="52" r="30" fill="hsl(${h} 40% 78%)" stroke="hsl(${h} 55% 40%)" stroke-width="2.5"/>
+    <path d="M86 44 Q120 14 154 44 L162 56 Q120 38 78 56Z" fill="#0e2c44"/>
+    <rect x="104" y="20" width="32" height="10" rx="4" fill="#ffd76a"/>
+    ${eye(108, 52, 4.5, '#0c2440')}${eye(132, 52, 4.5, '#0c2440')}
+    <path d="M100 74 Q120 88 140 74 L136 96 Q120 104 104 96Z" fill="#d8e4ea"/>
+    <circle cx="120" cy="150" r="26" fill="none" stroke="#ffd76a" stroke-width="7"/>
+    <path d="M120 124 L120 196 M96 176 Q120 196 144 176" stroke="#ffd76a" stroke-width="7" fill="none"/>
+    <path d="M160 120 Q198 108 206 74" stroke="hsl(${h} 40% 78%)" stroke-width="13" fill="none" stroke-linecap="round"/>`,
+  siren: h => `
+    <path d="M84 234 Q70 168 96 128 Q78 96 96 66 Q112 38 140 48 Q172 60 166 104 Q162 136 146 156 Q168 196 156 234 Q120 222 84 234Z" ${F(h)}/>
+    <circle cx="124" cy="72" r="27" fill="hsl(${h} 55% 82%)" stroke="hsl(${h} 60% 48%)" stroke-width="2.5"/>
+    <path d="M96 66 Q92 28 126 22 Q162 28 156 70 Q146 44 124 44 Q104 44 96 66Z" fill="hsl(${h} 65% 42%)"/>
+    ${eye(114, 72, 4.5, '#3c1030')}${eye(136, 72, 4.5, '#3c1030')}
+    <ellipse cx="125" cy="90" rx="6" ry="9" fill="#8a2c5c"/>
+    <path d="M96 140 Q60 150 44 186 M152 142 Q190 150 204 184" stroke="hsl(${h} 55% 66%)" stroke-width="13" fill="none" stroke-linecap="round"/>
+    <path d="M92 196 Q120 182 148 196 M96 216 Q120 204 144 216" stroke="rgba(255,255,255,.5)" stroke-width="4" fill="none"/>
+    <circle cx="66" cy="110" r="5" fill="#ffd6ec"/><circle cx="186" cy="96" r="4" fill="#ffd6ec"/><circle cx="176" cy="140" r="5" fill="#ffd6ec"/>`,
 };
 
 export function foeArt(kind, hue) {
