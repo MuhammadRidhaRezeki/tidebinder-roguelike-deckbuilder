@@ -1,0 +1,53 @@
+# TIDEBINDER
+
+A lantern-lit roguelike deckbuilder for the desktop browser. Climb the
+drowned lighthouse through three acts of branching rooms, draft a deck
+card by card, read every enemy's telegraphed intent, and face the
+Mother Below.
+
+## Play
+
+Serve the `game/` folder with any static HTTP server and open
+`index.html`. No build step, no network requests, no external assets —
+art is inline SVG/CSS and every sound is synthesized with WebAudio.
+
+```sh
+npx serve game        # or: python3 -m http.server -d game
+```
+
+Controls: mouse, plus keyboard `1–9` to select cards, `Space`/`Enter`
+to end the turn, `D` deck, `M` map, `Esc` cancel/close. A run seed can
+be typed on the title screen (or passed as `?seed=LANTERN`): the same
+seed always builds the same tower.
+
+## What's inside
+
+- 40 original cards (attacks, skills, powers) with upgrades and
+  synergies: Brine poison, Exposed, Frayed, Might, Barnacles, Block,
+  draw/energy engines, exhaust finishers.
+- 18 foes across 3 acts — regulars, elites and 3 bosses — each with
+  weighted, telegraphed intents and boss enrage phases.
+- A branching map per act: fights, elites, rests (heal / forge /
+  train), a salvage shop, story events and treasure.
+- 16 relics, drinkable flasks, gold economy, card removal.
+- Animated combat: fanned hand, floating damage numbers, particles,
+  lunging foes, turn banners and a ship's log.
+
+## Source layout
+
+| File | Job |
+| --- | --- |
+| `game/index.html` | Page shell |
+| `game/styles.css` | Deep-sea lantern art direction |
+| `game/src/cards.js` | Card pool, relics, flasks, reward drafting |
+| `game/src/enemies.js` | Foes, elites, bosses, encounter tables |
+| `game/src/mapgen.js` | Seeded RNG and branching tower maps |
+| `game/src/combat.js` | Turn engine: intents, damage, statuses |
+| `game/src/events.js` | Story-event rooms and choices |
+| `game/src/art.js` | Hand-drawn inline-SVG characters |
+| `game/src/render.js` | Every screen as HTML |
+| `game/src/audio.js` | Synthesized WebAudio sound |
+| `game/src/main.js` | Run flow, input, animation |
+| `main.ts` | Hands `game/` + `screenshots/` + `dossier.json` to `/output` |
+
+MIT licensed. Built for the make.fun roguelike deckbuilder bounty.
