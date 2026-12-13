@@ -21,7 +21,7 @@ export function makeFoe(rng, id, act, ascension = 0) {
     elite: !!def.elite, boss: !!def.boss, hp, maxHp: hp, block: 0,
     status: { brine: 0, exposed: 0, frayed: 0, might: 0 },
     intent: null, lastMoves: [], charged: false, enraged: false, dead: false,
-    dmgScale: 0.84 + act * 0.1 + ascension * 0.04,
+    dmgScale: 0.82 + act * 0.08 + ascension * 0.04,
   };
 }
 
@@ -119,6 +119,25 @@ export function startPlayerTurn(rng, run, combat, events) {
   if (run.relics.includes('glass-eye')) draw += 1;
   if (combat.turn === 1 && run.relics.includes('tide-pearl')) draw += 2;
   drawCards(rng, combat, draw, events);
+  // First fight of a run: guarantee a hand that can actually fight —
+  // at least two attacks and Kindle or Surge — by swapping with the
+  // draw pile. A first impression of four Lantern Wards teaches nothing.
+  if (combat.turn === 1 && run.act === 0 && (run.floor || 0) === 0) {
+    const want = [
+      h => h.filter(c => cardDef(c).type === 'attack').length >= 2,
+      h => h.some(c => c.id === 'kindle' || c.id === 'surge'),
+    ];
+    for (const ok of want) {
+      let guard = 0;
+      while (!ok(combat.hand) && guard++ < 6) {
+        const di = combat.draw.findIndex(c =>
+          cardDef(c).type === 'attack' || c.id === 'kindle' || c.id === 'surge');
+        const hi = combat.hand.findIndex(c => c.id === 'lantern-ward');
+        if (di < 0 || hi < 0) break;
+        [combat.hand[hi], combat.draw[di]] = [combat.draw[di], combat.hand[hi]];
+      }
+    }
+  }
   events.push({ type: 'banner', text: combat.turn === 1 ? 'YOUR TURN' : `TURN ${combat.turn}` });
 }
 

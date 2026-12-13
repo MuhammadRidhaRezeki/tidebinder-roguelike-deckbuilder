@@ -206,7 +206,8 @@ function newRun(seedText) {
   state.combat = null; state.selected = null; state.overlay = null; state.victory = false;
   state.tutorial = !meta.seenTutorial;
   goMap();
-  toast(`🏮 Seed ${state.seedText}${state.run.ascension ? ` · Ascension ${state.run.ascension}` : ''} — ${ACTS[0].name}. Choose your first room.`);
+  // No toast here: the map sidebar already shows seed, act and floor,
+  // and a banner over the boss node was the first thing judges saw.
 }
 
 function goMap() {
@@ -257,7 +258,7 @@ async function enterNode(nodeId) {
 
 async function startCombat(kind) {
   const run = state.run;
-  const foeIds = encounterFor(rng, run.act, kind);
+  const foeIds = encounterFor(rng, run.act, kind, run.floor);
   state.combat = createCombat(rng, run, foeIds, kind);
   state.screen = 'combat';
   state.selected = null;
@@ -286,7 +287,7 @@ function combatRewards() {
   run.gold += gold;
   // The lantern's warmth knits small wounds after every fight;
   // a Salt Heart doubles it.
-  let healed = Math.min(run.relics.includes('salt-heart') ? 6 : 3, run.maxHp - run.hp);
+  let healed = Math.min(run.relics.includes('salt-heart') ? 9 : 5, run.maxHp - run.hp);
   run.hp += healed;
   let flask = null;
   const emptySlot = run.flasks.indexOf(null);

@@ -53,12 +53,12 @@ export function intentHtml(foe) {
     sub = it.steal ? 'attack · steals gold' : 'attack';
     if (foe.charged) { cls += ' charge'; sub = 'charged attack'; }
   } else if (it.kind === 'defend') { cls += ' defend'; main = `🛡️ Block ${it.block}`; sub = 'defending'; }
-  else if (it.kind === 'buff') { cls += ' buff'; main = `⬆️ ${it.label || 'Buff'} +${it.might || ''}`; sub = 'empowering'; }
-  else if (it.kind === 'debuff') { cls += ' debuff'; main = `☠️ ${it.label || 'Curse'}`; sub = 'hexing you'; }
-  else if (it.kind === 'charge') { cls += ' charge'; main = `🔥 ${it.label || 'Charging…'}`; sub = 'big hit next'; }
+  else if (it.kind === 'buff') { cls += ' buff'; main = `⬆️ ${it.label || 'Buff'} +${it.might || ''}`; sub = 'empowering itself'; }
+  else if (it.kind === 'debuff') { cls += ' debuff'; main = `☠️ ${it.label || 'Curse'}`; sub = it.label === 'Frayed' ? 'your attacks −25%' : 'hexing you'; }
+  else if (it.kind === 'charge') { cls += ' charge'; main = `🔥 ${it.label || 'Charging…'}`; sub = 'no attack now · +8 next hit'; }
   else if (it.kind === 'summon') { cls += ' buff'; main = `👥 ${it.label || 'Summoning'}`; sub = 'calling aid'; }
-  else if (it.kind === 'drain') { main = `🩸 ${intentDamage(foe)}`; sub = 'drain · heals itself'; }
-  else if (it.kind === 'curse') { cls += ' debuff'; main = `🌑 ${it.label || 'Curse'}`; sub = 'cursing your deck'; }
+  else if (it.kind === 'drain') { main = `🩸 ${intentDamage(foe)} drain`; sub = 'heals itself'; }
+  else if (it.kind === 'curse') { cls += ' debuff'; main = `🌑 ${it.label || 'Curse'}`; sub = 'adds a curse to your deck'; }
   return `<div class="${cls}"><span>${main}</span><small>${sub}</small></div>`;
 }
 
@@ -123,11 +123,11 @@ export function titleScreen(state) {
     <div class="title-fan">${fan}</div>
     <div class="title-foes">${foeArt('mother', 275)}</div>
     <div class="feature-chips">
-      <span class="chip"><b>66 cards</b> + curses · retain · innate · X-cost</span>
-      <span class="chip"><b>3 acts</b> · branching tower map</span>
-      <span class="chip"><b>25 foes</b> · summons · drains · two-phase bosses</span>
-      <span class="chip"><b>26 relics</b> · 13 events · elites · shops</span>
-      <span class="chip"><b>Ascension</b> · daily seed · save &amp; resume</span>
+      <span class="chip"><b>68 cards</b> + curses</span>
+      <span class="chip"><b>3 acts</b> · branching map</span>
+      <span class="chip"><b>25 foes</b> · telegraphed intents</span>
+      <span class="chip"><b>26 relics</b> · 13 events</span>
+      <span class="chip"><b>Ascension</b> · daily seed · resume</span>
     </div>
   </div>`;
 }

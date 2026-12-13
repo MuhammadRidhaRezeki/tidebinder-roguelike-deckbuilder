@@ -26,8 +26,9 @@ seed always builds the same tower.
 
 ## What's inside
 
-- 66 original cards (attacks, skills, powers) plus 3 curses the tower
-  slips into your deck — upgrades and synergies: Brine poison and
+- 68 original cards (64 to draft, 4 starters; attacks, skills, powers)
+  plus 3 curses the tower slips into your deck — upgrades and
+  synergies: Brine poison and
   detonation, Exposed, Frayed, Might, Barnacles, Block-retain,
   draw/energy engines, exhaust finishers, Retain / Innate / Ethereal
   keywords, X-cost storms, card copying and whole-hand upgrades.
@@ -41,8 +42,9 @@ seed always builds the same tower.
   lifetime stats and a full in-game codex of cards, relics and foes.
 - Animated combat: fanned hand, floating damage numbers, particles,
   lunging foes, turn banners, an incoming-damage readout and a
-  ship's log. Balance verified with a headless greedy-bot simulation
-  (22% full-run win rate at ascension 0 over 300 seeds).
+  ship's log. A gentle first room (one foe, a guaranteed fighting
+  opening hand) and mixed-type card drafts keep the first minutes
+  readable; every intent bubble states its exact numbers.
 
 ## Source layout
 

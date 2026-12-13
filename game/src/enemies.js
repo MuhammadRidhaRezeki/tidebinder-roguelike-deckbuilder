@@ -86,13 +86,16 @@ export const ACTS = [
 ];
 
 /** Encounter tables: how many foes, and which, for a node kind in an act. */
-export function encounterFor(rng, act, kind) {
+export function encounterFor(rng, act, kind, floor = 99) {
   if (kind === 'boss') return [BOSSES[act].id];
   if (kind === 'elite') {
     const pool = ACTS[act].elitePool;
     return [pool[Math.floor(rng() * pool.length)]];
   }
   const pool = ACTS[act].foePool;
+  // The very first room is a single foe: learn intents against one
+  // bubble before the tower starts doubling up.
+  if (act === 0 && floor === 0) return [pool[Math.floor(rng() * pool.length)]];
   const roll = rng();
   const count = roll < 0.46 ? 1 : roll < 0.9 ? 2 : 3;
   const foes = [];

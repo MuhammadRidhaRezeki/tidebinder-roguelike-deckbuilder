@@ -295,6 +295,19 @@ export function rewardPool(rng, act, count, elite = false) {
     guard.add(pick.id);
     out.push(pick.id);
   }
+  // A draft of three block skills is no choice at all: guarantee at
+  // least one attack and one non-attack among the offers.
+  const byId = id => CARDS.find(c => c.id === id);
+  const swapIn = type => {
+    const pool = CARDS.filter(c => c.type === type && c.rarity !== 'starter' && !guard.has(c.id));
+    if (!pool.length || out.length < 2) return;
+    const pick = pool[Math.floor(rng() * pool.length)];
+    guard.delete(out[out.length - 1]);
+    guard.add(pick.id);
+    out[out.length - 1] = pick.id;
+  };
+  if (!out.some(id => byId(id).type === 'attack')) swapIn('attack');
+  if (out.every(id => byId(id).type === 'attack')) swapIn('skill');
   return out;
 }
 
